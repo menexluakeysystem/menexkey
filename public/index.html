@@ -1,1 +1,614 @@
-1
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MENEX KEY</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=menex-owner-1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Sayfa boyanmadan ÖNCE kayıtlı temayı uygula (flash önlenir).
+// Eski anahtar vc_panel_theme de okunur, yeni yazmalar wl_panel_theme altına gider.
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('wl_panel_theme') || localStorage.getItem('vc_panel_theme'); } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t || 'black');   // varsayılan tema: Siyah
+})();
+</script>
+</head>
+<body>
+<!-- MENEX giriş karşılama: yazı soldan sağa kalemle yazılır gibi belirir;
+     kalem ucu belirme kenarını takip eder, sonunda alt çizgi çekilir. -->
+<div id="wlIntro" title="Geçmek için tıkla">
+  <div class="wl-intro-inner">
+    <div class="wl-hand-wrap">
+      <div class="wl-hand-reveal"><span class="wl-hand-text">MENEX KEY</span></div>
+      <span class="wl-hand-pen" aria-hidden="true"></span>
+      <svg class="wl-hand-line" viewBox="0 0 340 24" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M4 15 C 90 6, 210 20, 336 10" fill="none"/>
+      </svg>
+    </div>
+    <p class="wl-intro-sub">MENEX özel paneline hoş geldin</p>
+    <p class="wl-intro-skip">geçmek için tıkla</p>
+  </div>
+</div>
+
+<div class="dot-grid"></div><div class="glow"></div>
+
+<div id="login">
+  <div class="login-card wl-login-card">
+    <div class="wl-login-icon"><i class="fas fa-shield-halved"></i></div>
+    <div class="wl-login-reveal"><span class="wl-login-hand-text">MENEX KEY</span></div>
+    <svg class="wl-login-line2" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M6 13 C 90 5, 200 17, 294 8" fill="none"/></svg>
+    <p class="wl-login-sub">Yönetici / Bayi Girişi</p>
+
+    <div class="wl-field">
+      <label for="uname"><i class="fas fa-user"></i> Kullanıcı adı</label>
+      <input class="inp" type="text" id="uname" placeholder="Bayi kullanıcı adı" autocomplete="username">
+      <small>Owner girişi için kullanıcı adı: <b>owner</b></small>
+    </div>
+
+    <div class="wl-field">
+      <label for="pw"><i class="fas fa-lock"></i> Şifre</label>
+      <div class="pw-wrap" style="position:relative;display:block">
+        <input class="inp" type="password" id="pw" placeholder="Panel şifreniz" autocomplete="current-password" style="padding-right:38px">
+        <button type="button" class="pw-toggle" onclick="togglePw()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--muted);cursor:pointer;padding:6px 8px" title="Göster/Gizle"><i id="pwEye" class="fas fa-eye"></i></button>
+      </div>
+    </div>
+
+    <div class="login-err" id="lerr"></div>
+    <button class="btn pri w100 wl-login-btn" onclick="login()"><i class="fas fa-right-to-bracket"></i> Giriş Yap</button>
+    <div class="wl-login-foot"><span class="wl-ai-chip"><i class="fas fa-wand-magic-sparkles"></i> MNXAI hazır</span><span>MENEX KEY v2.0.0</span></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+<nav class="top-nav">
+  <div class="nav-left">
+    <a class="brand" id="brandLogo" title="MENEX">
+      <div class="brand-icon"><i class="fas fa-shield-halved"></i></div>
+      <span class="brand-text">
+        <span class="brand-gradient">MENEX KEY</span>
+      </span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link active" data-v="dashboard" onclick="go('dashboard')"><i class="fas fa-chart-line"></i><span>Dashboard</span></a>
+      <a class="nav-link" data-v="keys" onclick="go('keys')"><i class="fas fa-key"></i><span>Key Yönetimi</span></a>
+      <a class="nav-link" data-v="users" id="navUsersLink" style="display:none" onclick="go('users')"><i class="fas fa-users-gear"></i><span>Ekip &amp; Bayiler</span></a>
+      <a class="nav-link" data-v="logs" id="navLogsLink" onclick="go('logs')"><i class="fas fa-history"></i><span>Loglar</span></a>
+      <a class="nav-link" data-v="settings" id="navSettingsLink" onclick="go('settings')"><i class="fas fa-cog"></i><span>Ayarlar</span></a>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="theme-dots" id="themeDotsNav"></div>
+    <button class="btn ai-nav-btn" onclick="toggleAi(true)" title="MNXAI asistanı (örn: bu keyi sil, süresini uzat)"><i class="fas fa-wand-magic-sparkles"></i><span>MNXAI</span></button>
+    <span class="user-chip" id="userChip" title="Aktif hesap"></span>
+    <div class="nav-pill ok" id="killPill"><i class="fas fa-power-off"></i><span>SİSTEM AKTİF</span></div>
+    <button class="btn bad sm" onclick="logout()" title="Oturumu kapat"><i class="fas fa-sign-out-alt"></i></button>
+  </div>
+</nav>
+
+<main class="main">
+<section class="view on" id="v-dashboard">
+  <div id="killAlert" style="display:none" class="alert"><i class="fas fa-triangle-exclamation"></i><strong>KILL SWITCH AKTİF!</strong>&nbsp;Tüm API istekleri engelleniyor.</div>
+  <div id="resellerBanner" style="display:none" class="alert wl-reseller-banner"><i class="fas fa-store"></i><span id="resellerBannerText">Bayi paneli: yalnızca kendi keylerini üretip görebilirsin.</span></div>
+  <div class="page-head anim"><h1 class="page-title">Dashboard</h1><p class="page-sub" id="dashSub">Sistem durumunu ve aktiviteleri takip edin</p></div>
+
+  <div class="stats anim d1" id="dashStats"></div>
+
+  <div class="wl-insight-card anim d1" id="aiInsightCard">
+    <div class="wl-insight-ic"><i class="fas fa-robot"></i></div>
+    <div class="wl-insight-tx">
+      <div class="wl-insight-t">MNXAI Özeti</div>
+      <div class="wl-insight-s" id="aiInsightText">Panel durumu hesaplanıyor…</div>
+    </div>
+    <button class="btn sm wl-insight-btn" onclick="askAi('bugünün özeti')"><i class="fas fa-wand-magic-sparkles"></i> MNXAI'ye Sor</button>
+  </div>
+
+  <div class="grid2 anim d2">
+    <div class="card">
+      <div class="card-h"><div class="card-t"><i class="fas fa-chart-pie"></i>Key Dağılımı</div></div>
+      <div class="card-b"><div style="position:relative;height:250px"><canvas id="chart"></canvas></div></div>
+    </div>
+    <div class="list-col">
+      <div class="card">
+        <div class="card-h"><div class="card-t"><i class="fas fa-bolt"></i>Hızlı Key Üret</div></div>
+        <div class="card-b">
+          <div class="fgrid" style="grid-template-columns:1fr 1fr">
+            <label><span>Süre (gün)</span><input class="inp" type="number" id="qDays" value="30" min="1"></label>
+            <label><span>Cihaz</span><input class="inp" type="number" id="qDev" value="1" min="1"></label>
+          </div>
+          <button class="btn pri w100" style="margin-top:10px" onclick="quickCreate()"><i class="fas fa-plus"></i> Oluştur</button>
+          <div class="hint" style="display:flex;margin-top:8px"><i class="fas fa-circle-info"></i> Üretimler otomatik olarak Loglar sayfasına kaydedilir.</div>
+        </div>
+      </div>
+      <div class="card" id="sysStatusCard">
+        <div class="card-h"><div class="card-t"><i class="fas fa-server"></i>Sistem Durumu</div></div>
+        <div class="card-b list-col" style="gap:8px" id="sysStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card anim d3" id="dashLogsCard">
+    <div class="card-h"><div class="card-t"><i class="fas fa-clock-rotate-left"></i>Son Aktiviteler</div><button class="btn sm" onclick="go('logs')">Tümü</button></div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th>Zaman</th><th>Tip</th><th>Detay</th><th>IP</th>
+    </tr></thead><tbody id="dashLogs"></tbody></table></div>
+  </div>
+
+  <div class="card anim d3">
+    <div class="card-h"><div class="card-t"><i class="fas fa-hourglass-half"></i>Yaklaşan Bitişler</div><span class="dash-note">≤ 14 gün</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Key</th><th>Durum</th><th>Kalan</th></tr></thead><tbody id="expTable"></tbody></table></div>
+    <div class="empty" id="expEmpty" style="display:none"><i class="fas fa-check-double"></i>Yaklaşan bitiş yok</div>
+  </div>
+</section>
+<section class="view" id="v-keys">
+  <div class="page-head anim"><h1 class="page-title">Key Yönetimi</h1><p class="page-sub" id="keysSub">Lisans üretme, dondurma, HWID ve süre yönetimi</p></div>
+
+  <div class="card anim d1" style="margin-bottom:14px">
+    <div class="card-h"><div class="card-t"><i class="fas fa-plus"></i>Yeni Key Üret</div></div>
+    <div class="card-b">
+      <div class="fgrid">
+        <label><span>Süre (gün)</span><input class="inp" type="number" id="cDays" value="30" min="1" max="3650"></label>
+        <label><span>Cihaz Limiti</span><input class="inp" type="number" id="cDev" value="1" min="1" max="99999"></label>
+        <label><span>Adet</span><input class="inp" type="number" id="cQty" value="1" min="1" max="50" oninput="onCustomKeyInput()"></label>
+        <label><span>Özel Key (opsiyonel)</span><input class="inp mono" type="text" id="cCustom" placeholder="BOŞ = otomatik" oninput="onCustomKeyInput()"></label>
+        <label><span>Not</span><input class="inp" type="text" id="cNote" placeholder="Müşteri adı vb."></label>
+        <button class="btn pri" id="btnCreate" onclick="createKeys()"><i class="fas fa-key"></i> Üret</button>
+      </div>
+      <div class="hint"><i class="fas fa-circle-info"></i> Özel key, cases örneklenmeden aynı adla tekrar üretilemez.</div>
+      <div class="hint" id="customHint" style="display:none;margin-top:10px"><i class="fas fa-circle-info"></i> Özel key girildiğinde adet otomatik olarak 1'e sabitlenir; aynı key iki kez üretilemez.</div>
+    </div>
+  </div>
+
+  <div class="card anim d2">
+    <div class="card-h"><div class="card-t"><i class="fas fa-list"></i>Lisanslar</div><span class="stat-badge" id="keyCount">—</span></div>
+    <div class="card-b">
+      <div class="toolbar" style="flex-wrap:wrap">
+        <input class="inp" id="q" placeholder="Key, HWID veya not ile ara..." oninput="renderKeys()">
+        <select class="inp" id="f" onchange="renderKeys()">
+          <option value="">Tümü</option><option value="active">Aktif</option>
+          <option value="banned">Banlı</option><option value="frozen">Dondurulmuş</option>
+          <option value="expired">Süresi Dolmuş</option><option value="unused">Kullanılmamış</option>
+        </select>
+        <select class="inp" id="sort" onchange="renderKeys()">
+          <option value="key-desc">Sırala: Ekleme (Yeni)</option>
+          <option value="key-asc">Ekleme (Eski)</option>
+          <option value="exp-asc">Bitiş (Yakın)</option>
+          <option value="exp-desc">Bitiş (Uzak)</option>
+        </select>
+        <button class="btn sm" onclick="exportKeysCsv()">CSV İndir</button>
+        <button class="btn sm" onclick="copyVisibleKeys()">Görünenleri Kopyala</button>
+        <button class="btn" onclick="load()"><i class="fas fa-rotate"></i></button>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr>
+        <th>Key</th><th>Durum</th><th>Cihaz</th><th class="hide-sm">Bitiş</th><th class="hide-sm" id="ownerTh">Sahip</th><th>İşlem</th>
+      </tr></thead><tbody id="keyTable"></tbody></table></div>
+      <div class="empty" id="keyEmpty" style="display:none"><i class="fas fa-inbox"></i>Kayıt bulunamadı</div>
+    </div>
+  </div>
+</section>
+<section class="view" id="v-users">
+  <div class="page-head anim"><h1 class="page-title">Ekip &amp; Bayiler</h1><p class="page-sub">Owner hesabı sabittir · Admin günlük işleri yapar · Bayi yalnızca kendi keyini üretir/satar</p></div>
+
+  <div class="card anim d1" style="margin-bottom:14px">
+    <div class="card-h"><div class="card-t"><i class="fas fa-scale-balanced"></i>Yetki Özeti</div></div>
+    <div class="card-b">
+      <div class="role-matrix">
+        <div class="role-cell owner"><b><i class="fas fa-crown"></i> Owner</b><span>Panel sahibi (sabit hesap). Kullanıcı yönetimi, Kill Switch, HWID ayarı, Feedback/API anahtarı, key silme dahil her şey.</span></div>
+        <div class="role-cell admin"><b><i class="fas fa-shield-halved"></i> Admin</b><span>Tüm keyleri görür; üretir, banlar, dondurur, uzatır, HWID sıfırlar, logları izler. Kritik kontroller (silme, Kill Switch, kullanıcı yönetimi) Owner'dadır.</span></div>
+        <div class="role-cell reseller"><b><i class="fas fa-store"></i> Bayi (Reseller)</b><span>Yalnızca kendi adına key üretir, kendi keylerini görür/kopyalar. Kota Owner tarafından verilebilir.</span></div>
+      </div>
+      <p class="hint" id="usersManageHint" style="margin-top:10px"><i class="fas fa-circle-info"></i> Yeni hesap şifreleri en az 8 karakter olmalı; yeni Owner oluşturulamaz.</p>
+    </div>
+  </div>
+
+  <div class="card anim d2 owner-only-card" style="margin-bottom:14px" id="userCreateCard">
+    <div class="card-h"><div class="card-t"><i class="fas fa-user-plus"></i>Yeni Kullanıcı Oluştur</div></div>
+    <div class="card-b">
+      <div class="fgrid">
+        <label><span>Kullanıcı adı *</span><input class="inp" type="text" id="uName" placeholder="örn. bayi_ahmet" autocomplete="off"></label>
+        <label><span>Görünen ad</span><input class="inp" type="text" id="uDisplay" placeholder="örn. Ahmet (Bayi)"></label>
+        <label><span>Rol *</span>
+          <select class="inp" id="uRole">
+            <option value="reseller" selected>Bayi (Reseller)</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <label><span>Geçici şifre *</span><input class="inp" type="password" id="uPass" placeholder="min. 8 karakter" autocomplete="new-password"></label>
+        <label><span>Key kotası (0 = sınırsız)</span><input class="inp" type="number" id="uQuota" value="0" min="0"></label>
+        <label><span>Not</span><input class="inp" type="text" id="uNote" placeholder="örn. Discord: ahmet#1234"></label>
+        <button class="btn pri" onclick="createUserAccount()"><i class="fas fa-user-plus"></i> Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card anim d3">
+    <div class="card-h"><div class="card-t"><i class="fas fa-users"></i>Hesaplar</div><span class="stat-badge" id="userCount">—</span></div>
+    <div class="card-b">
+      <div class="tbl-wrap"><table><thead><tr>
+        <th>Kullanıcı</th><th>Rol</th><th class="hide-sm">Key (üretilen)</th><th class="hide-sm">Kota</th><th class="hide-sm">Son giriş</th><th>Durum</th><th>İşlem</th>
+      </tr></thead><tbody id="usersTable"></tbody></table></div>
+      <div class="empty" id="usersEmpty" style="display:none"><i class="fas fa-user-slash"></i>Kullanıcı yok</div>
+    </div>
+  </div>
+</section>
+<section class="view" id="v-logs">
+  <div class="page-head anim"><h1 class="page-title">İşlem Logları</h1><p class="page-sub">Tüm panel ve API aktiviteleri</p></div>
+  <div class="toolbar" style="margin-bottom:14px">
+    <input class="inp" id="logQ" placeholder="Log ara..." oninput="renderLogTable()">
+    <select class="inp" id="logType" onchange="renderLogTable()">
+      <option value="">Tüm Tipler</option>
+      <option value="admin_login">Giriş</option>
+      <option value="admin_logout">Çıkış</option>
+      <option value="key_generated">Key Üretildi</option>
+      <option value="key_deleted">Key Silindi</option>
+      <option value="key_banned">Key Banlandı</option>
+      <option value="key_unbanned">Ban Kaldırıldı</option>
+      <option value="key_frozen">Key Donduruldu</option>
+      <option value="key_unfrozen">Dondurma Kaldırıldı</option>
+      <option value="key_extended">Süre Uzatıldı</option>
+      <option value="hwid_reset">HWID Reset</option>
+      <option value="api_denied">API Reddedildi</option>
+      <option value="kill_switch">Kill Switch</option>
+      <option value="password_changed">Şifre Değişti</option>
+      <option value="feedback_received">Feedback</option>
+      <option value="feedback_updated">Feedback Ayar</option>
+      <option value="user_created">Kullanıcı Oluşturuldu</option>
+      <option value="user_updated">Kullanıcı Güncellendi</option>
+      <option value="user_password_reset">Şifre Sıfırlandı</option>
+      <option value="user_deleted">Kullanıcı Silindi</option>
+      <option value="hwid_setting">HWID Ayarı</option>
+      <option value="api_key_rotated">API Anahtarı Yenilendi</option>
+      <option value="logs_cleared">Log Temizlendi</option>
+    </select>
+  </div>
+  <div class="card anim d1">
+    <div class="card-h"><div class="card-t"><i class="fas fa-history"></i>Loglar</div><span style="display:flex;gap:8px;align-items:center"><button class="btn sm bad" id="btnClearLogs" style="display:none" onclick="clearLogsUI()"><i class="fas fa-trash-can"></i> Logları Temizle</button><button class="btn sm" onclick="loadLogs()"><i class="fas fa-rotate"></i></button></span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Zaman</th><th>Tip</th><th>Detay</th><th class="hide-sm">IP</th></tr></thead><tbody id="logTable"></tbody></table></div>
+    <div class="empty" id="logEmpty" style="display:none"><i class="fas fa-inbox"></i>Henüz log yok</div>
+  </div>
+</section>
+<style>
+/* ============ SETTINGS ÖZEL STİLLERİ ============ */
+.st-form-col{display:flex;flex-direction:column;gap:10px}
+.st-inp{
+  width:100%;
+  box-sizing:border-box;
+  padding:13px 15px;
+  border-radius:12px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+  color:#fff;
+  font-size:14px;
+  outline:none;
+  transition:border-color .2s, background .2s;
+}
+.st-inp::placeholder{color:#8a8a93}
+.st-inp:focus{border-color:var(--accent,#3b82f6);background:rgba(255,255,255,.06)}
+.st-inp.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+
+.st-hint{font-size:11px;color:var(--muted);margin:4px 0 0;line-height:1.5}
+.st-hint i{margin-right:4px}
+.st-hint.warn i{color:var(--warn)}
+.st-hint.ok i{color:var(--ok)}
+.st-hint code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px}
+
+.st-api-box{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-radius:12px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+}
+.st-api-box code{
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;
+  color:var(--accent,#3b82f6);word-break:break-all;
+}
+.st-btn-sm{
+  padding:7px 12px;font-size:12px;border-radius:9px;white-space:nowrap;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);
+  color:#fff;cursor:pointer;transition:background .2s;
+}
+.st-btn-sm:hover{background:rgba(255,255,255,.14)}
+
+.st-code-wrap{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.09)}
+.st-code-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;background:rgba(255,255,255,.05);
+  font-size:12px;color:var(--muted);
+}
+.st-code-block{
+  margin:0;padding:14px;max-height:260px;overflow:auto;
+  background:#0b0b0f;font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:12px;line-height:1.6;color:#c9d1d9;white-space:pre;
+}
+
+/* Hata msg etiketleri */
+.st-err-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.st-err-tag{
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;
+  padding:3px 8px;border-radius:7px;
+  background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.22);
+  color:#ff8585;
+}
+</style>
+
+<section class="view" id="v-settings">
+  <div class="page-head anim">
+    <h1 class="page-title">Ayarlar</h1>
+    <p class="page-sub">Görünüm, sistem güvenliği ve kontrol</p>
+  </div>
+
+  <!-- GÖRÜNÜM -->
+  <div class="card anim d1" style="margin-bottom:14px">
+    <div class="card-h"><div class="card-t"><i class="fas fa-palette"></i>Görünüm</div></div>
+    <div class="card-b">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Panelin temasını seç. Renkler, yüzeyler, butonlar ve kontroller seçimine göre birlikte değişir.</p>
+      <div class="theme-dots lg" id="themeDotsSettings"></div>
+    </div>
+  </div>
+
+  <!-- HESABIM / ROL -->
+  <div class="card anim d1" style="margin-bottom:14px">
+    <div class="card-h"><div class="card-t"><i class="fas fa-user-shield"></i>Hesabım &amp; Rolüm</div><span id="myRoleBadge"></span></div>
+    <div class="card-b">
+      <div id="myUserInfo" style="font-size:13px;color:var(--muted)">Hesap bilgisi giriş sonrası doldurulur.</div>
+      <div class="st-hint" style="margin-top:8px">Owner: her şey · Admin: günlük lisans işlemleri (kritik kontroller Owner'da) · Bayi (Reseller): yalnızca kendi keyini üretir/görür.</div>
+    </div>
+  </div>
+
+  <div class="grid2 anim d2">
+    <!-- SOL KOLON -->
+    <div class="list-col">
+      <div class="card owner-only-card">
+        <div class="card-h"><div class="card-t"><i class="fas fa-power-off"></i>Kill Switch</div>
+          <label class="tgl danger-toggle"><input type="checkbox" id="tglKill" onchange="setKill(this.checked)"><span class="sli"></span></label></div>
+        <div class="card-b"><p style="font-size:12px;color:var(--muted)">Açıkken <b style="color:var(--bad)">tüm lisans doğrulamaları</b> engellenir. Acil durumlar için kullanın. <span class="owner-only-note" style="display:none;color:var(--warn)">Yalnızca Owner kullanabilir.</span></p></div>
+      </div>
+      <div class="card owner-only-card">
+        <div class="card-h"><div class="card-t"><i class="fas fa-fingerprint"></i>HWID Kilidi</div>
+          <label class="tgl"><input type="checkbox" id="tglHwid" onchange="setHwidLock(this.checked)"><span class="sli"></span></label></div>
+        <div class="card-b"><p style="font-size:12px;color:var(--muted)">Kapalıyken cihaz takibi yapılmaz, her key her cihazda çalışır. <span class="owner-only-note" style="display:none;color:var(--warn)">Yalnızca Owner değiştirebilir.</span></p></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><div class="card-t"><i class="fas fa-circle-info"></i>Sistem Bilgisi</div></div>
+        <div class="card-b list-col" id="sysInfo" style="gap:8px"></div>
+      </div>
+    </div>
+
+    <!-- SAĞ KOLON: ŞİFRE -->
+    <div class="card" style="align-self:start">
+      <div class="card-h"><div class="card-t"><i class="fas fa-lock"></i>Şifre Değiştir</div></div>
+      <div class="card-b st-form-col">
+        <input class="inp st-inp" type="password" id="pwCur" placeholder="Mevcut şifre">
+        <input class="inp st-inp" type="password" id="pwNew" placeholder="Yeni şifre (Owner min 6, diğer roller min 8)">
+        <input class="inp st-inp" type="password" id="pwNew2" placeholder="Yeni şifre (tekrar)">
+        <button class="btn pri w100" onclick="changePw()"><i class="fas fa-key"></i> Şifreyi Güncelle</button>
+        <p class="st-hint warn"><i class="fas fa-triangle-exclamation"></i> Owner şifresi <code>config.php</code>'ye, diğer hesap şifreleri güvenli özet (bcrypt) ile veritabanına yazılır.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEEDBACK (TELEGRAM) — TAM GENİŞLİK (Owner) -->
+  <div class="card anim d3 owner-only-card" style="margin-top:14px" id="feedbackCard">
+    <div class="card-h"><div class="card-t"><i class="fas fa-paper-plane"></i>Feedback (Telegram)</div></div>
+    <div class="card-b st-form-col">
+      <input class="inp st-inp mono" type="text" id="fbToken" placeholder="Bot Token" autocomplete="off">
+      <input class="inp st-inp" type="text" id="fbChat" placeholder="Chat ID (örn. -100...)" autocomplete="off">
+      <input class="inp st-inp" type="text" id="fbBrand" placeholder="Marka adı (örn. MENEX)">
+      <input class="inp st-inp" type="text" id="fbMaker" placeholder="Yapımcı (örn. @WestronOfficial)">
+      <input class="inp st-inp mono" type="text" id="fbKey" placeholder="Gizli Token (Lua ile aynı olmalı)" autocomplete="off">
+      <button class="btn pri w100" onclick="saveFeedback()"><i class="fas fa-floppy-disk"></i> Kaydet</button>
+      <p class="st-hint ok"><i class="fas fa-shield-halved"></i> Token uymayan hiçbir istek kabul edilmez. Token, Lua kodundaki <code>FeedbackToken</code> ile birebir aynı olmalıdır.</p>
+    </div>
+  </div>
+
+  <!-- FEEDBACK API BAĞLANTISI -->
+  <div class="card anim d4" style="margin-top:14px">
+    <div class="card-h"><div class="card-t"><i class="fas fa-plug"></i>Feedback API Bağlantısı</div></div>
+    <div class="card-b st-form-col">
+      <p style="font-size:12px;color:var(--muted);margin:0">Lua tarafında <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px">ServerURL</code> olarak bu adresi kullanın:</p>
+
+      <div class="st-api-box">
+        <code id="fbApiUrl">…/feedback.php</code>
+        <button class="st-btn-sm" onclick="copyFeedbackUrl(this)"><i class="fas fa-copy"></i> Kopyala</button>
+      </div>
+
+      <p style="font-size:12px;color:var(--muted);margin:0">Lua scriptinin en üstüne eklenecek bağlantı bloğu:</p>
+
+      <div class="st-code-wrap">
+        <div class="st-code-head">
+          <span><i class="fas fa-code"></i> FeedbackSystem.lua</span>
+          <button class="st-btn-sm" onclick="copyLuaSnippet(this)"><i class="fas fa-copy"></i> Kopyala</button>
+        </div>
+<pre class="st-code-block" id="luaSnippet">local FeedbackSystem = {
+  Config = {
+    ServerURL     = "{SITE_URL}/feedback.php",
+    FeedbackToken = "{GIZLI_TOKEN}", -- paneldeki gizli token ile BIREBIR ayni olmali
+    TestMode      = false
+  },
+  Hooked = false
+}
+
+-- Sunucuya istek atilirken token + base64 screenshot gonderilir:
+--   POST {SITE_URL}/feedback.php
+--   token={GIZLI_TOKEN}&base64_image=...&caption=...
+-- Token eslesmezse feedback.php istegi reddeder (status=false doner).</pre>
+      </div>
+
+      <p class="st-hint ok"><i class="fas fa-circle-info"></i> <code>{SITE_URL}</code> yerine bu sitenin adresi, <code>{GIZLI_TOKEN}</code> yerine yukarıdaki "Gizli Token" kutusuna yazdığın değer gelecek. Lua'daki <code>FeedbackToken</code> paneldekiyle birebir aynı olmalı.</p>
+    </div>
+  </div>
+
+  <!-- DIŞ API ANAHTARI (Owner) -->
+  <div class="card anim d4 owner-only-card" style="margin-top:14px" id="apiKeyCard">
+    <div class="card-h"><div class="card-t"><i class="fas fa-shield-halved"></i>Dış API Anahtarı (api.php admin işlemleri)</div></div>
+    <div class="card-b st-form-col">
+      <p style="font-size:12px;color:var(--muted);margin:0">Durum: <span id="apiKeyStatus">yükleniyor…</span></p>
+      <p style="font-size:12px;color:var(--muted);margin:0">Yeni anahtar üretirsen eski anahtar anında geçersiz olur; dış araçlarındaki (Telegram botu / admin scripti) <code>api_key</code> değerini güncellemelisin. <b>check_license isteği anahtarsız çalışmaya devam eder</b> — Lua istemci sözleşmesi değişmez.</p>
+      <button class="btn bad" onclick="rotateApiKey()"><i class="fas fa-rotate"></i> Dış API Anahtarını Yenile (Owner)</button>
+    </div>
+  </div>
+
+  <!-- KEY API BAĞLANTISI — EN ALT -->
+  <div class="card anim d5" style="margin-top:14px">
+    <div class="card-h"><div class="card-t"><i class="fas fa-key"></i>Key API Bağlantısı</div></div>
+    <div class="card-b st-form-col">
+      <p style="font-size:12px;color:var(--muted);margin:0">Lua key sisteminde <code style="background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px">URL</code> olarak bu adresi kullanın:</p>
+
+      <div class="st-api-box">
+        <code id="keyApiUrl">…/api.php</code>
+        <button class="st-btn-sm" onclick="copyKeyApiUrl(this)"><i class="fas fa-copy"></i> Kopyala</button>
+      </div>
+
+      <p style="font-size:12px;color:var(--muted);margin:0">Lisans doğrulama isteği şu şekilde gönderilir:</p>
+
+      <div class="st-code-wrap">
+        <div class="st-code-head">
+          <span><i class="fas fa-code"></i> KeySystem.lua</span>
+          <button class="st-btn-sm" onclick="copyKeySnippet(this)"><i class="fas fa-copy"></i> Kopyala</button>
+        </div>
+<pre class="st-code-block" id="keySnippet">-- MENEX Online Key System (api.php istemcisi)
+local WL_API_URL = "{SITE_URL}/api.php"
+
+-- Lisans dogrulama istegi:
+--   POST {SITE_URL}/api.php
+--   action=check_license&user_key=KEY&hwid=HWID
+--
+-- user_key : VCLisans.txt icindeki key (buyuk/kucuk harf fark etmez)
+-- hwid     : cihaz kimligi (otomatik cozumlenir, VCDevice.txt'ye sabitlenir)
+
+-- Basarili yanit : {"status":"success"}
+-- Hata yanitlari :</pre>
+      </div>
+
+      <div class="st-err-tags">
+        <span class="st-err-tag">INVALID</span>
+        <span class="st-err-tag">BANNED</span>
+        <span class="st-err-tag">FROZEN</span>
+        <span class="st-err-tag">EXPIRED</span>
+        <span class="st-err-tag">INACTIVE</span>
+        <span class="st-err-tag">DEVICE_LIMIT_REACHED</span>
+        <span class="st-err-tag">KILLED</span>
+      </div>
+
+      <p class="st-hint ok"><i class="fas fa-circle-info"></i> Kill Switch açıkken <code>api.php</code> tüm isteklere <code>KILLED</code> döner. HWID Kilidi kapalıyken <code>DEVICE_LIMIT_REACHED</code> kontrolü yapılmaz.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============ SETTINGS JS ============ */
+(function(){
+  /* Mevcut fonksiyonlar yoksa güvenli fallback (hata vermemesi için) */
+  window.setKill      = window.setKill      || function(v){ console.log('setKill', v); };
+  window.setHwidLock  = window.setHwidLock  || function(v){ console.log('setHwidLock', v); };
+  window.changePw     = window.changePw     || function(){ console.log('changePw'); };
+  window.saveFeedback = window.saveFeedback || function(){ console.log('saveFeedback'); };
+
+  /* ---- API URL helpers ---- */
+  function getApiUrl(path){ return location.origin + path; }
+
+  window.copyFeedbackUrl = function(btn){
+    navigator.clipboard.writeText(getApiUrl('/feedback.php')).then(function(){
+      copiedFx(btn);
+    });
+  };
+
+  window.copyKeyApiUrl = function(btn){
+    navigator.clipboard.writeText(getApiUrl('/api.php')).then(function(){
+      copiedFx(btn);
+    });
+  };
+
+  window.copyLuaSnippet = function(btn){
+    var el  = document.getElementById('luaSnippet');
+    var key = document.getElementById('fbKey').value || '{GIZLI_TOKEN}';
+    var txt = el.textContent
+      .split('{SITE_URL}').join(location.origin)
+      .split('{GIZLI_TOKEN}').join(key);
+    navigator.clipboard.writeText(txt).then(function(){
+      copiedFx(btn);
+    });
+  };
+
+  window.copyKeySnippet = function(btn){
+    var el  = document.getElementById('keySnippet');
+    var txt = el.textContent.split('{SITE_URL}').join(location.origin);
+    navigator.clipboard.writeText(txt).then(function(){
+      copiedFx(btn);
+    });
+  };
+
+  function copiedFx(btn){
+    var old = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-check"></i> Kopyalandı';
+    setTimeout(function(){ btn.innerHTML = old; }, 1500);
+  }
+
+  /* Sayfa açılınca API linklerini otomatik doldur */
+  function fillUrls(){
+    var fbEl  = document.getElementById('fbApiUrl');
+    var keyEl = document.getElementById('keyApiUrl');
+    if(fbEl)  fbEl.textContent  = getApiUrl('/feedback.php');
+    if(keyEl) keyEl.textContent = getApiUrl('/api.php');
+  }
+
+  if(document.readyState !== 'loading'){
+    fillUrls();
+  } else {
+    document.addEventListener('DOMContentLoaded', fillUrls);
+  }
+})();
+</script>
+</main>
+
+<nav class="mnav">
+  <a href="#" data-v="dashboard" class="active" onclick="event.preventDefault();go('dashboard')"><i class="fas fa-chart-line"></i>Panel</a>
+  <a href="#" data-v="keys" onclick="event.preventDefault();go('keys')"><i class="fas fa-key"></i>Keyler</a>
+  <a href="#" data-v="users" id="mnavUsersLink" style="display:none" onclick="event.preventDefault();go('users')"><i class="fas fa-users-gear"></i>Ekip</a>
+  <a href="#" data-v="logs" id="mnavLogsLink" onclick="event.preventDefault();go('logs')"><i class="fas fa-history"></i>Loglar</a>
+  <a href="#" data-v="settings" id="mnavSettingsLink" onclick="event.preventDefault();go('settings')"><i class="fas fa-cog"></i>Ayarlar</a>
+</nav>
+</div>
+
+<div class="mb" id="mb"><div class="mbox" id="mbox"></div></div>
+<div id="toast"></div>
+
+<!-- MNXAI panel asistanı -->
+<button id="aiFab" onclick="toggleAi()" title="MNXAI — bana komut ver (örn: bu keyi sil, süresini uzat, sıfırla)">
+  <i class="fas fa-wand-magic-sparkles"></i><span>MNXAI</span>
+</button>
+<div id="aiPanel" aria-hidden="true">
+  <div class="ai-head">
+    <div class="ai-avatar"><i class="fas fa-robot"></i></div>
+    <div class="ai-head-tx">
+      <div class="ai-title">MNXAI <span class="ai-dot"></span></div>
+      <div class="ai-sub">MENEX asistanın · çevrimiçi</div>
+    </div>
+    <button class="ai-close" onclick="clearAiChat()" title="Sohbeti ve bağlamı temizle"><i class="fas fa-trash-can"></i></button>
+    <button class="ai-close" onclick="toggleAi(false)" title="Kapat"><i class="fas fa-xmark"></i></button>
+  </div>
+  <div class="ai-context" id="aiContext" style="display:none"></div>
+  <div class="ai-chips" id="aiChips"></div>
+  <div class="ai-msgs" id="aiMsgs"></div>
+  <div class="ai-input-row">
+    <textarea class="inp ai-textarea" id="aiInput" rows="1" placeholder="Komut yazın… örn: bu keyi sil" autocomplete="off" maxlength="500"></textarea>
+    <button class="btn pri" id="aiSend" onclick="sendAi()" title="Gönder (Enter)" disabled><i class="fas fa-paper-plane"></i></button>
+  </div>
+  <div class="ai-foot">Yıkıcı işlemlerde önce onayını isterim · Tüm işlemler loglanır</div>
+</div>
+
+<script>
+let CSRF = '';
+const PANEL_API = "/api";
+const PANEL_THEMES = {"green":"Yeşil","blue":"Mavi","purple":"Mor","orange":"Turuncu","pink":"Pembe","red":"Kırmızı","yellow":"Sarı","cyan":"Turkuaz","indigo":"İndigo","teal":"Zümrüt","black":"Siyah","white":"Beyaz"};
+const PANEL_VERSION = "2.0.0";
+</script>
+<script src="assets/js/app.js?v=menex-owner-1"></script>
+</body>
+</html>
