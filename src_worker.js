@@ -9,8 +9,8 @@ const originAllowed = (req, env) => {
   const origin = req.headers.get("Origin");
   if (!origin) return true;
   const allowed = String(env.MENEX_ALLOWED_ORIGINS || "")
-    .split(",").map(x => x.trim().replace(/\\/$/, "")).filter(Boolean);
-  return allowed.includes(origin.replace(/\\/$/, ""));
+    .split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean);
+  return allowed.includes(origin.replace(/\/$/, ""));
 };
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
