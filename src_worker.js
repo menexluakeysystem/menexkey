@@ -5,6 +5,13 @@ const json = (data, status=200, headers={}) => new Response(JSON.stringify(data)
 });
 const now = () => new Date().toISOString().replace("T"," ").slice(0,19);
 const clean = (v,n=200) => String(v ?? "").trim().slice(0,n);
+const originAllowed = (req, env) => {
+  const origin = req.headers.get("Origin");
+  if (!origin) return true;
+  const allowed = String(env.MENEX_ALLOWED_ORIGINS || "")
+    .split(",").map(x => x.trim().replace(/\\/$/, "")).filter(Boolean);
+  return allowed.includes(origin.replace(/\\/$/, ""));
+};
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,"0")).join("");
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
@@ -100,9 +107,10 @@ async function panel(req,env,inb){
     await put(env,"menex/users/owner",u);
   }
   if(!u||u.disabled||!u.password_hash||!await bcrypt.compare(pw,u.password_hash)) return json({ok:false,err:"Kullanıcı adı veya şifre hatalı"},401);
-  return json({ok:true,user:pub(u),permissions:perms(u.role),csrf:"worker-csrf"}).then(async r=>{
-    const h=new Headers(r.headers);h.append("Set-Cookie",await cookie(u,env));return new Response(r.body,{status:r.status,headers:h});
-  });
+  const r=json({ok:true,user:pub(u),permissions:perms(u.role),csrf:"worker-csrf"});
+  const h=new Headers(r.headers);
+  h.append("Set-Cookie",await cookie(u,env));
+  return new Response(r.body,{status:r.status,headers:h});
  }
  const sess=await cookieUser(req,env);
  if(act==="check_session"){
@@ -155,61 +163,24 @@ async function panel(req,env,inb){
  if(act==="ai_command"){if(!env.MENEX_AI_ENDPOINT||!env.MENEX_AI_KEY)return json({ok:false,err:"AI henüz yapılandırılmadı"});const r=await fetch(env.MENEX_AI_ENDPOINT,{method:"POST",headers:{"content-type":"application/json","authorization":`Bearer ${env.MENEX_AI_KEY}`},body:JSON.stringify({model:env.MENEX_AI_MODEL||"nvidia/nemotron-3-super-120b-a12b",messages:[{role:"system",content:"Sen MENEX KEY yardımcı asistanısın. Güvenli, kısa ve Türkçe yanıt ver."},{role:"user",content:clean(inb.text,4000)}],max_tokens:2048,temperature:.3,stream:false})});const j=await r.json().catch(()=>({}));if(!r.ok)return json({ok:false,err:`AI isteği başarısız (HTTP ${r.status})`});const answer=j.choices?.[0]?.message?.content||"Yanıt alınamadı";return json({ok:true,reply:typeof answer==="string"?answer:JSON.stringify(answer),response:typeof answer==="string"?answer:JSON.stringify(answer)});}
  return json({ok:false,err:"Bilinmeyen işlem"},400);
 }
-
-// Browser Origin allowlist. MENEX_ALLOWED_ORIGINS accepts comma-separated
-// exact origins, e.g. https://benomproje.workers.dev,https://panel.example.com
-function allowedOrigins(env) {
- const raw = String(env.MENEX_ALLOWED_ORIGINS || "");
- return new Set(raw.split(",").map(x => x.trim()).filter(Boolean).map(value => {
-  try { return new URL(value).origin; } catch { return ""; }
- }).filter(Boolean));
-}
-function originCheck(req, env) {
- const origin = req.headers.get("Origin");
- // Lua/native clients normally do not send Origin; allow those requests.
- if (!origin) return { allowed: true, origin: null };
- let normalized;
- try { normalized = new URL(origin).origin; } catch { return { allowed: false, origin: null }; }
- return { allowed: allowedOrigins(env).has(normalized), origin: normalized };
-}
-function corsResponse(response, origin) {
- if (!origin) return response;
- const headers = new Headers(response.headers);
- headers.set("Access-Control-Allow-Origin", origin);
- headers.set("Access-Control-Allow-Credentials", "true");
- headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
- headers.set("Access-Control-Allow-Headers", "Content-Type, X-Requested-With");
- headers.append("Vary", "Origin");
- return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
 export default {
  async fetch(req,env,ctx){
   const url=new URL(req.url);
-  const isApi=url.pathname==="/api"||url.pathname==="/api/";
-  const isConnect=url.pathname==="/connect"||url.pathname==="/connect/";
-  if(isApi||isConnect){
-   const check=originCheck(req,env);
-   if(!check.allowed) return json({ok:false,status:"error",err:"ORIGIN_NOT_ALLOWED",message:"ORIGIN_NOT_ALLOWED"},403);
-   if(req.method==="OPTIONS"){
-    if(!check.origin) return new Response(null,{status:204});
-    return corsResponse(new Response(null,{status:204}),check.origin);
-   }
-   let response;
-   if(isConnect){
-    if(req.method!=="POST") response=json({status:"error",message:"METHOD_NOT_ALLOWED"},405);
-    else {
-     let b={};try{const raw=await req.text();try{b=JSON.parse(raw)}catch{b=Object.fromEntries(new URLSearchParams(raw));}}catch{}
-     if((b.action||"check_license")!=="check_license") response=json({status:"error",message:"INVALID"});
-     else { try { response=await luaConnect(b,env); } catch(e) { response=json({status:"error",message:"SERVER_ERROR"},500); } }
-    }
-    return corsResponse(response,check.origin);
-   }
-   if(req.method!=="POST") response=json({ok:false,err:"Method not allowed"},405);
-   else {
-    let b={};try{b=await req.json()}catch{return corsResponse(json({ok:false,err:"Geçersiz JSON"},400),check.origin);}
-    try{response=await panel(req,env,b)}catch(e){response=json({ok:false,err:e.message||"Sunucu hatası"},e.status||500);}
-   }
-   return corsResponse(response,check.origin);
+  if((url.pathname==="/connect"||url.pathname==="/connect/"||url.pathname==="/api"||url.pathname==="/api/") && !originAllowed(req,env)) {
+   return json({ok:false,err:"ORIGIN_NOT_ALLOWED",status:"error",message:"ORIGIN_NOT_ALLOWED"},403);
+  }
+  if(url.pathname==="/connect"||url.pathname==="/connect/"){
+   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type"}});
+   if(req.method!=="POST")return json({status:"error",message:"METHOD_NOT_ALLOWED"},405);
+   let b={};try{const raw=await req.text();try{b=JSON.parse(raw)}catch{b=Object.fromEntries(new URLSearchParams(raw));}}catch{}
+   if((b.action||"check_license")!=="check_license")return json({status:"error",message:"INVALID"});
+   try{return await luaConnect(b,env)}catch(e){return json({status:"error",message:"SERVER_ERROR"},500);}
+  }
+  if(url.pathname==="/api"||url.pathname==="/api/"){
+   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":url.origin,"access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type"}});
+   if(req.method!=="POST")return json({ok:false,err:"Method not allowed"},405);
+   let b={};try{b=await req.json()}catch{return json({ok:false,err:"Geçersiz JSON"},400);}
+   try{return await panel(req,env,b)}catch(e){return json({ok:false,err:e.message||"Sunucu hatası"},e.status||500);}
   }
   return env.ASSETS.fetch(req);
  }
